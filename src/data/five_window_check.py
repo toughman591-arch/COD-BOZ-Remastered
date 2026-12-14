@@ -1,9 +1,10 @@
 """Five (pentagon) window / barricade / zombie-path checker. Read-only: it never writes game files.
 
-Usage:  python3 five_window_check.py <blackops .dz | pentagon_statics.group.bin>
+Usage:  python3 five_window_check.py <blackops .dz | pentagon_statics.group.bin | built BOZ Redux mod folder or .zip>
 
 For every navmesh window link (the one-way climb a zombie takes over a barricade) it checks:
-  1. a barricade entity with the link's id exists, sits within 30 cm of the link and faces along it;
+  1. a barricade entity with the link's id exists, sits within 30 cm of the link and faces along it, and the
+     link's polygon has flag 128 (the flag that makes zombies stop and tear the boards down);
   2. both ends of the link land on walkable navmesh (outside zone -> inside floor);
   3. the climb opening (100-180 cm above the floor) is free of physics collision;
 and for every PT_ZombieSpawn: the spawn's navmesh zone reaches at least one window's outside end.
@@ -56,8 +57,9 @@ def offmesh_links(nb, T):
     out = []
     for t in T:
         for i in range(t['omc']):
-            o = t['oo'] + 40 * i; pos = struct.unpack_from('<6f', nb, o); _, _, _, uid = struct.unpack_from('<HBBI', nb, o + 32)
-            out.append(dict(a=np.array(pos[:3]) * 100, b=np.array(pos[3:]) * 100, uid=uid))
+            o = t['oo'] + 40 * i; pos = struct.unpack_from('<6f', nb, o); poly, _, _, uid = struct.unpack_from('<HBBI', nb, o + 32)
+            pflags = struct.unpack_from('<I', nb, t['po'] + 40 * poly + 28)[0] if poly < t['pc'] else 0
+            out.append(dict(a=np.array(pos[:3]) * 100, b=np.array(pos[3:]) * 100, uid=uid, pflags=pflags))
     return out
 
 def nav_polys(nb, T):
@@ -136,6 +138,16 @@ def seg_hit(col, p, q):
     return bool(np.any(ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t >= 0) & (t <= 1)))
 
 def load(path):
+    if os.path.isdir(path) or path.lower().endswith('.zip'):   # a built BOZ Redux mod (folder or .zip)
+        import zipfile, fnmatch
+        if os.path.isdir(path):
+            names = [os.path.join(r, f) for r, _, fs in os.walk(path) for f in fs]; read = lambda n: open(n, 'rb').read()
+        else:
+            z = zipfile.ZipFile(path); names = z.namelist(); read = z.read
+        hits = sorted(n for n in names if fnmatch.fnmatch(os.path.basename(n), '*_statics.group.bin'))
+        assert hits, 'no *_statics.group.bin in ' + path
+        pick = [n for n in hits if 'pentagon' in n] or hits
+        print('checking', pick[0], '\n'); return read(pick[0])
     if open(path, 'rb').read(4) == b'DTRZ':
         D, files, chunks, _, _ = dz.parse(path)
         i = [k for k, f in enumerate(files) if f[0] == 'pentagon_statics.group.bin'][0]
@@ -158,6 +170,7 @@ def main(path):
         nm = b['name'].replace('_Barricade_Plank', ''); bad = []
         mid = (a + bb) / 2; dist = np.linalg.norm(np.array(b['pos']) - mid)
         if dist > 30: bad.append(f'barricade {dist:.0f} cm from its link')
+        if not m['pflags'] & 128: bad.append(f'link polygon flags {m["pflags"]:#x} lack 128 (zombies do not stop to tear the boards)')
         yaw = math.degrees(2 * math.atan2(b['rot'][1], b['rot'][3])); lyaw = math.degrees(math.atan2(dv[0], dv[2]))
         dyaw = abs((yaw - lyaw + 180) % 360 - 180)
         if dyaw > 20: bad.append(f'barricade turned {dyaw:.0f} deg from the climb direction')
@@ -171,6 +184,10 @@ def main(path):
         if za is not None: outside.setdefault(Z[za], []).append(nm)
         problems += [f'{nm}: {x}' for x in bad]
         print(f'{nm:13s} {"OK" if not bad else "PROBLEM: " + "; ".join(bad)}')
+    linked = {m['uid'] for m in links}
+    for b in bars.values():
+        if b['hash'] not in linked and b['pos'] and locate(P, b['pos'], 200) is not None:
+            problems.append(f'{b["name"]}: barricade in the play area with no navmesh window link')
     print()
     for e in ents:
         if e['name'] and 'ZombieSpawn' in e['name'] and e['name'].startswith('PT_'):
