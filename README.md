@@ -6,6 +6,9 @@ Developed and Remastered by **cool715 (Discord) / Toughman591**.
 
 > This is a fan project. It is not affiliated with or endorsed by Activision or Treyarch.
 
+Redux Discord: https://discord.gg/4p4HrJhZjk
+
+COD: BOZ Gamerz Discord: https://discord.gg/FgZ4dxWW3V
 ## What's in the mod
 
 The latest release is **v5.32**. Items marked *(after v5.11)* were added after v5.11 and are in v5.32.
