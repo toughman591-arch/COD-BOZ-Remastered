@@ -2,7 +2,7 @@
 
 A fan remaster of **Call of Duty: Black Ops Zombies (mobile, Android)**, focused on bringing the maps closer to Black Ops 1 / World at War on PC.
 
-Developed and Remastered by **cool715 (Discord) / Toughman591**.
+Developed and Remastered by **cool715 (Discord) / Arthur Morgan**.
 
 > This is a fan project. It is not affiliated with or endorsed by Activision or Treyarch.
 
