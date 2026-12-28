@@ -78,6 +78,7 @@ The code image is patched in place: new code goes into unused parts of the binar
 ## Credits
 
 - **cool715 / Arthur Morgan**: the remaster, testing and assets.
+- **devnoname123** for supporting online MP on COD BOZ servers.
 - **Special thanks** to **codbozgamerz**, **flyingimp**, **mrmxmn** and **williamsmillerjohnson** for helping out and testing.
 - **[BOZ Redux SDK](https://github.com/ZappaVinny/boz-redux-sdk)** by ZappaVinny: its MIT-licensed game definition (named functions, data layouts, events)
 
